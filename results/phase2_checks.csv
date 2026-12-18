@@ -1,0 +1,14 @@
+check,measured,theory,error,limit,pass
+norm drift (worst of 3 runs),1.0536016503692736e-12,0.0,1.0536016503692736e-12,1e-10,True
+fringe spacing vs exact path difference,8.147734549773086,8.569242939279867,0.04918852137738599,0.05,True
+fringe spacing vs lambda D / d (not a pass check),8.147734549773086,8.35663645854885,0.02499832436315426,,
+fringe spacing vs envelope x interference model (recorded),8.147734549773086,8.173584386100197,0.0031626071385610446,,
+"fringe spacing m=1, envelope divided out (recorded)",8.560975665425147,8.569242939279867,0.0009647612879341491,,
+"fringe position m=2, envelope divided out (recorded)",18.70347345841831,18.448683675689498,0.013810729654634176,,
+closed wall: largest forward probability through screen,1.0442078863837479e-10,0.0,1.0442078863837479e-10,1e-08,True
+closed wall: net through screen by t=20 (recorded),-7.193439957243255e-11,,,,
+one slit: maxima on screen (1 = no fringes),1,1,0,0,True
+fringe contrast (recorded),0.9834050947637255,,,,
+"probability through screen by t=20, two slits (recorded)",0.1705865024329396,,,,
+"probability through screen by t=20, one slit (recorded)",0.08512360830725137,,,,
+"energy drift, two slits (recorded)",12.509062515290129,12.509062515374511,6.745691680597038e-12,,

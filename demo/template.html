@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum wavefunction arithmetic: demo</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --line: #30363d; --text: #e6edf3; --muted: #9aa4b1;
+    --ref: #5aa9e6; --test: #ff9f43; --good: #3fb950; --bad: #f85149; --wall: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 0 0 4px; }
+  p { margin: 0 0 12px; color: var(--muted); max-width: 78ch; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+            padding: 20px; margin-top: 22px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+  select, button { background: #21262d; color: var(--text); border: 1px solid var(--line);
+                   border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  button { min-width: 74px; }
+  select:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--ref); outline-offset: 2px; }
+  input[type=range] { flex: 1; min-width: 180px; accent-color: var(--ref); }
+  .time { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 76px; }
+  canvas { display: block; width: 100%; border-radius: 6px; background: #0a0e14; }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  .key { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; }
+  .tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .tile .label { font-size: 12px; color: var(--muted); }
+  .tile .value { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .tile .note { font-size: 12px; color: var(--muted); }
+  .pass { color: var(--good); } .fail { color: var(--bad); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pair h3 { font-size: 13px; font-weight: 600; margin: 0 0 6px; color: var(--muted); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  #tip { position: fixed; pointer-events: none; background: #21262d; border: 1px solid var(--line);
+         border-radius: 6px; padding: 6px 9px; font-size: 12px; display: none; z-index: 5;
+         font-variant-numeric: tabular-nums; }
+  footer { margin-top: 26px; font-size: 13px; color: var(--muted); }
+  @media (max-width: 720px) { .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>How few bits can a quantum simulation run on?</h1>
+  <p>Each simulation below was run twice: once with accurate 64-bit arithmetic (the reference) and once with
+     its complex multiplier replaced by a bit-exact model of cheaper hardware. Pick a number format and watch
+     where the physics goes wrong. All frames are recorded results from the project's sweeps; nothing is
+     computed in this page.</p>
+
+  <section>
+    <h2>1. Tunneling through a barrier (1D)</h2>
+    <p>A particle with less energy than the barrier height still gets through part of the time. The curve is
+       the probability of finding the particle at each position. In a correct simulation the total
+       probability stays exactly 1.</p>
+    <div class="controls">
+      <label for="sel1">Number format</label>
+      <select id="sel1"></select>
+      <button id="play1">Pause</button>
+      <input id="t1" type="range" min="0" value="0" aria-label="Time, 1D">
+      <span class="time" id="time1"></span>
+    </div>
+    <canvas id="c1" height="340"></canvas>
+    <div class="legend">
+      <span><span class="key" style="background:var(--ref)"></span>64-bit reference</span>
+      <span><span class="key" style="background:var(--test)"></span><span id="leg1"></span></span>
+      <span><span class="key" style="background:var(--wall);height:10px;width:6px"></span>barrier</span>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="label">Total probability now</div><div class="value" id="n1"></div><div class="note">should stay 1</div></div>
+      <div class="tile"><div class="label">Past the barrier now</div><div class="value" id="r1"></div><div class="note" id="r1ref"></div></div>
+      <div class="tile"><div class="label">Worst probability error in run</div><div class="value" id="d1"></div><div class="note">limit 1e-4</div></div>
+      <div class="tile"><div class="label">Verdict</div><div class="value" id="v1"></div><div class="note" id="v1n"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Double slit (2D)</h2>
+    <p>A wave packet hits a wall with two slits and interferes with itself. Brightness is the probability
+       density, on the same scale in both panels (rescaled each frame to the reference's peak). The chart underneath is the pattern collected on a screen behind the wall over the whole run.</p>
+    <div class="controls">
+      <label for="sel2">Number format</label>
+      <select id="sel2"></select>
+      <button id="play2">Pause</button>
+      <input id="t2" type="range" min="0" value="0" aria-label="Time, 2D">
+      <span class="time" id="time2"></span>
+    </div>
+    <div class="pair">
+      <div><h3><span class="dot" style="background:var(--ref)"></span>64-bit reference</h3><canvas id="c2a"></canvas></div>
+      <div><h3><span class="dot" style="background:var(--test)"></span><span id="leg2"></span></h3><canvas id="c2b"></canvas></div>
+    </div>
+    <h3 style="font-size:13px;color:var(--muted);margin:16px 0 6px">Pattern on the screen</h3>
+    <canvas id="c3" height="220"></canvas>
+    <div class="tiles">
+      <div class="tile"><div class="label">Worst probability error in run</div><div class="value" id="d2"></div><div class="note">limit 1e-4</div></div>
+      <div class="tile"><div class="label">Energy error</div><div class="value" id="e2"></div><div class="note">limit 1e-3</div></div>
+      <div class="tile"><div class="label">Fringe spacing change</div><div class="value" id="s2"></div><div class="note">limit 5e-3</div></div>
+      <div class="tile"><div class="label">Verdict</div><div class="value" id="v2"></div><div class="note" id="v2n"></div></div>
+    </div>
+  </section>
+
+  <footer>ECE 621 project: Custom Arithmetic Hardware for Quantum Wavefunction Simulation. Word sizes are the
+    full signed word (fraction bits + 2). Built by <code>scripts/build_demo.py</code> from <code>results/</code>.</footer>
+</main>
+<div id="tip"></div>
+<script>
+const DATA = /*DATA*/;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $ = id => document.getElementById(id);
+const sci = v => !isFinite(v) ? "n/a" : (v === 0 ? "0" : (Math.abs(v) >= 0.01 && Math.abs(v) < 1000 ? v.toPrecision(3) : v.toExponential(1)));
+
+async function inflate(b64) {
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
+  return new Response(stream).arrayBuffer();
+}
+function fit(canvas, cssHeight) {
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth;
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(cssHeight * dpr);
+  canvas.style.height = cssHeight + "px";
+  const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [g, w, cssHeight];
+}
+function verdict(el, note, cfg) {
+  el.className = "value " + (cfg.pass ? "pass" : "fail");
+  el.textContent = cfg.pass ? "\u2713 Pass" : "\u2715 Fail";
+  note.textContent = cfg.pass ? "inside every limit" : "outside at least one limit";
+}
+function player(button, slider, frames, fps, draw) {
+  let playing = true, frame = 0, last = 0;
+  slider.max = frames - 1;
+  const set = f => { frame = f; slider.value = f; draw(f); };
+  button.onclick = () => { playing = !playing; button.textContent = playing ? "Pause" : "Play"; };
+  slider.oninput = () => { playing = false; button.textContent = "Play"; set(+slider.value); };
+  const tick = now => {
+    if (playing && now - last > 1000 / fps) { last = now; set((frame + 1) % frames); }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  return { redraw: () => draw(frame) };
+}
+
+/* ---------- 1D ---------- */
+async function scene1() {
+  const d = DATA.one, sel = $("sel1"), M = { l: 46, r: 12, t: 12, b: 42 }, YMAX = 0.26;
+  const cache = {};
+  const load = async cfg => cache[cfg.id] || (cache[cfg.id] = new Uint16Array(await inflate(cfg.data)));
+  const ref = await load(d.reference);
+  d.configs.forEach((c, i) => sel.add(new Option(c.label, i)));
+  let cfg = d.configs[0], cur = await load(cfg), frameNow = 0, hoverX = null;
+
+  function draw(f) {
+    frameNow = f;
+    const [g, W, H] = fit($("c1"), 340), pw = W - M.l - M.r, ph = H - M.t - M.b;
+    const X = x => M.l + (x - d.x[0]) / (d.x[1] - d.x[0]) * pw;
+    const Y = v => M.t + ph - Math.min(v, YMAX * 1.02) / YMAX * ph;
+    g.clearRect(0, 0, W, H);
+    g.font = "12px system-ui"; g.fillStyle = css("--muted"); g.strokeStyle = "#21262d"; g.lineWidth = 1;
+    for (let v = 0; v <= 0.25; v += 0.05) {
+      g.beginPath(); g.moveTo(M.l, Y(v)); g.lineTo(W - M.r, Y(v)); g.stroke();
+      g.textAlign = "right"; g.fillText(v.toFixed(2), M.l - 6, Y(v) + 4);
+    }
+    g.textAlign = "center";
+    for (let x = 0; x <= 200; x += 25) g.fillText(x, X(x), H - 24);
+    g.fillText("position", M.l + pw / 2, H - 6);
+    g.fillStyle = "rgba(139,148,158,0.55)";
+    g.fillRect(X(d.barrier[0]), M.t, Math.max(3, X(d.barrier[1]) - X(d.barrier[0])), ph);
+    const line = (arr, colour, width) => {
+      g.beginPath(); g.strokeStyle = colour; g.lineWidth = width; g.lineJoin = "round";
+      for (let i = 0; i < d.n; i++) {
+        const v = arr[f * d.n + i] / 65535 * d.scale, x = X(d.x[0] + i * d.dx);
+        i ? g.lineTo(x, Y(v)) : g.moveTo(x, Y(v));
+      }
+      g.stroke();
+    };
+    line(ref, css("--ref"), 5); line(cur, css("--test"), 2);   // wide under narrow: both show when equal
+    if (hoverX !== null) {
+      g.strokeStyle = "#6e7681"; g.lineWidth = 1; g.beginPath(); g.moveTo(hoverX, M.t); g.lineTo(hoverX, M.t + ph); g.stroke();
+    }
+    $("time1").textContent = "t = " + d.times[f].toFixed(1);
+    $("n1").textContent = sci(cfg.norms[f]);
+    $("n1").className = "value " + (Math.abs(cfg.norms[f] - 1) < 1e-4 ? "" : "fail");
+    $("r1").textContent = sci(cfg.right[f]);
+    $("r1ref").textContent = "reference " + sci(d.reference.right[f]);
+  }
+  const p = player($("play1"), $("t1"), d.frames, 14, draw);
+  const choose = async () => {
+    cfg = d.configs[+sel.value]; cur = await load(cfg);
+    $("leg1").textContent = cfg.label; $("d1").textContent = sci(cfg.normDrift);
+    $("d1").className = "value " + (cfg.normDrift < 1e-4 ? "pass" : "fail");
+    verdict($("v1"), $("v1n"), cfg); p.redraw();
+  };
+  sel.onchange = choose; await choose();
+  const c = $("c1"), tip = $("tip");
+  c.onmousemove = e => {
+    const b = c.getBoundingClientRect(), pw = b.width - M.l - M.r, u = (e.clientX - b.left - M.l) / pw;
+    if (u < 0 || u > 1) { hoverX = null; tip.style.display = "none"; p.redraw(); return; }
+    const i = Math.min(d.n - 1, Math.round(u * (d.n - 1))), k = frameNow * d.n + i;
+    hoverX = e.clientX - b.left;
+    tip.innerHTML = "position " + (d.x[0] + i * d.dx).toFixed(1) + "<br>reference " + sci(ref[k] / 65535 * d.scale) +
+      "<br>" + cfg.short + " " + (cur[k] === 65535 ? "off scale" : sci(cur[k] / 65535 * d.scale));
+    tip.style.display = "block"; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 14 + "px";
+    p.redraw();
+  };
+  c.onmouseleave = () => { hoverX = null; tip.style.display = "none"; p.redraw(); };
+  return p;
+}
+
+/* ---------- 2D ---------- */
+async function scene2() {
+  const d = DATA.two, sel = $("sel2"), cache = {};
+  const load = async cfg => cache[cfg.id] || (cache[cfg.id] = new Uint8Array(await inflate(cfg.data)));
+  const ref = await load(d.reference);
+  d.configs.forEach((c, i) => sel.add(new Option(c.label, i)));
+  let cfg = d.configs[0], cur = await load(cfg);
+  // one hue, dark to light
+  const stops = [[10, 14, 20], [18, 52, 100], [45, 125, 200], [120, 190, 240], [240, 248, 255]];
+  const lut = new Uint8Array(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const u = i / 255 * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(u)), a = u - k;
+    for (let j = 0; j < 3; j++) lut[i * 3 + j] = stops[k][j] * (1 - a) + stops[k + 1][j] * a;
+  }
+  const small = document.createElement("canvas"); small.width = d.w; small.height = d.h;
+  const sg = small.getContext("2d"), image = sg.createImageData(d.w, d.h);
+  function heat(canvas, arr, f) {
+    const size = d.w * d.h;
+    for (let i = 0; i < size; i++) {
+      const v = arr[f * size + i];
+      image.data[i * 4] = lut[v * 3]; image.data[i * 4 + 1] = lut[v * 3 + 1];
+      image.data[i * 4 + 2] = lut[v * 3 + 2]; image.data[i * 4 + 3] = 255;
+    }
+    sg.putImageData(image, 0, 0);
+    const [g, W, H] = fit(canvas, Math.round(canvas.clientWidth * d.h / d.w));
+    g.imageSmoothingEnabled = true; g.drawImage(small, 0, 0, W, H);
+    const X = x => (x - d.x[0]) / (d.x[1] - d.x[0]) * W, Y = y => (y - d.y[0]) / (d.y[1] - d.y[0]) * H;
+    g.fillStyle = "rgba(139,148,158,0.9)";           // the wall, with gaps at the slits
+    let top = d.y[0];
+    for (const s of d.slits.concat([null])) {
+      const end = s === null ? d.y[1] : s - d.slitWidth / 2;
+      g.fillRect(X(d.wall[0]), Y(top), Math.max(2, X(d.wall[1]) - X(d.wall[0])), Y(end) - Y(top));
+      if (s !== null) top = s + d.slitWidth / 2;
+    }
+    g.strokeStyle = "rgba(230,237,243,0.5)"; g.setLineDash([4, 4]); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(X(d.screen), 0); g.lineTo(X(d.screen), H); g.stroke(); g.setLineDash([]);
+    g.fillStyle = "rgba(230,237,243,0.75)"; g.font = "11px system-ui"; g.textAlign = "right";
+    g.fillText("screen", X(d.screen) - 5, 14);
+  }
+  function pattern() {
+    const [g, W, H] = fit($("c3"), 220), M = { l: 12, r: 12, t: 10, b: 42 }, pw = W - M.l - M.r, ph = H - M.t - M.b;
+    const top = Math.max(...d.reference.pattern) * 1.25, lim = 30;
+    const X = y => M.l + (y + lim) / (2 * lim) * pw, Y = v => M.t + ph - Math.max(0, Math.min(v, top)) / top * ph;
+    g.clearRect(0, 0, W, H); g.font = "12px system-ui"; g.fillStyle = css("--muted"); g.textAlign = "center";
+    for (let y = -30; y <= 30; y += 10) g.fillText(y, X(y), H - 24);
+    g.fillText("position along the screen", M.l + pw / 2, H - 6);
+    g.strokeStyle = "#21262d"; g.beginPath(); g.moveTo(M.l, Y(0)); g.lineTo(W - M.r, Y(0)); g.stroke();
+    const line = (arr, colour, width) => {
+      g.beginPath(); g.strokeStyle = colour; g.lineWidth = width; g.lineJoin = "round"; let started = false;
+      d.patternY.forEach((y, i) => {
+        if (Math.abs(y) > lim) return;
+        started ? g.lineTo(X(y), Y(arr[i])) : g.moveTo(X(y), Y(arr[i])); started = true;
+      });
+      g.stroke();
+    };
+    line(d.reference.pattern, css("--ref"), 5); line(cfg.pattern, css("--test"), 2);
+  }
+  function draw(f) {
+    heat($("c2a"), ref, f); heat($("c2b"), cur, f);
+    $("time2").textContent = "t = " + d.times[f].toFixed(1);
+  }
+  const p = player($("play2"), $("t2"), d.frames, 9, draw);
+  const choose = async () => {
+    cfg = d.configs[+sel.value]; cur = await load(cfg);
+    $("leg2").textContent = cfg.label;
+    const show = (id, v, limit) => { $(id).textContent = sci(v); $(id).className = "value " + (v < limit ? "pass" : "fail"); };
+    show("d2", cfg.normDrift, 1e-4); show("e2", cfg.energyDrift, 1e-3);
+    if (cfg.spacingChange !== null) show("s2", cfg.spacingChange, 5e-3);
+    else { $("s2").textContent = "no fringes"; $("s2").className = "value fail"; }
+    verdict($("v2"), $("v2n"), cfg); p.redraw(); pattern();
+  };
+  sel.onchange = choose; await choose();
+  return { redraw: () => { p.redraw(); pattern(); } };
+}
+
+(async () => {
+  try {
+    const scenes = [await scene1(), await scene2()];
+    addEventListener("resize", () => scenes.forEach(s => s.redraw()));
+  } catch (err) {
+    document.querySelector("main").insertAdjacentHTML("afterbegin",
+      "<p class='fail'>This demo needs a current browser (Chrome, Edge, Firefox or Safari from 2023 on). " + err + "</p>");
+  }
+})();
+</script>
+</body>
+</html>

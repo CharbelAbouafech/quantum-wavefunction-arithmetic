@@ -1,0 +1,4 @@
+name,norm_drift_by_step_2000,norm_drift_whole_run
+fixed_F20_nearest_even_saturate_4mult,3.2074026762529684e-05,0.00016158402913801773
+fixed_F22_nearest_even_saturate_4mult,5.8416832388275e-05,0.00039907760778701284
+fixed_F20_nearest_even_saturate_4mult_phase30,1.7872319767908706e-05,0.0001294921062027221

@@ -1,0 +1,38 @@
+# Claude
+*claude*
+.mcp.json
+PLAN.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local temporary files and caches
+.tmp/
+
+# Vivado
+/hw/build/
+.Xil/
+*.jou
+*.log
+*.str
+*.wdb
+*.vcd
+xsim.dir/
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+
+# Windows and editors
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Demo frames (large; rebuilt by scripts/phase4_sweeps.py and scripts/demo_frames.py)
+results/frames/
